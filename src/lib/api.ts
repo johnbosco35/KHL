@@ -24,6 +24,28 @@ function checkIsOurApi() {
 
 const TOKEN_KEY = "kh-luxury-token";
 
+function apiOrigin() {
+  return new URL(API_URL, window.location.origin).origin;
+}
+
+function resolveUploadedUrls<T>(value: T): T {
+  if (typeof value === "string") {
+    const legacyUpload = /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?(\/uploads\/.*)$/i.exec(
+      value,
+    );
+    if (legacyUpload) return `${apiOrigin()}${legacyUpload[1]}` as T;
+    if (value.startsWith("/uploads/")) return `${apiOrigin()}${value}` as T;
+    return value;
+  }
+  if (Array.isArray(value)) return value.map(resolveUploadedUrls) as T;
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [key, resolveUploadedUrls(item)]),
+    ) as T;
+  }
+  return value;
+}
+
 export const tokenStore = {
   get: () => {
     try {
@@ -75,12 +97,15 @@ export async function api<T = unknown>(method: Method, path: string, body?: unkn
     );
   }
   if (res.status === 204) return undefined as T;
-  const data = (await res.json().catch(() => ({}))) as { error?: string; details?: Record<string, string> };
+  const data = (await res.json().catch(() => ({}))) as {
+    error?: string;
+    details?: Record<string, string>;
+  };
   if (!res.ok) {
     if (res.status === 404 && !(await checkIsOurApi())) throw new ApiError(0, WRONG_SERVER);
     throw new ApiError(res.status, data.error ?? `Request failed (${res.status})`, data.details);
   }
-  return data as T;
+  return resolveUploadedUrls(data) as T;
 }
 
 export const errorMessage = (err: unknown) =>

@@ -36,7 +36,7 @@ if (!parsed.success) {
 const data = parsed.data;
 export const env = {
   ...data,
-  API_URL: (data.API_URL ?? `http://localhost:${data.PORT}`).replace(/\/$/, ""),
+  API_URL: data.API_URL?.replace(/\/$/, ""),
 };
 export const isProd = env.NODE_ENV === "production";
 export const corsOrigins = env.CORS_ORIGIN.split(",").map((o) => o.trim()).filter(Boolean);

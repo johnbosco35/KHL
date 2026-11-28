@@ -48,7 +48,9 @@ frontend host (Vercel / Lovable) if you need to override the production default,
 A deployed storefront can't reach `localhost`.
 
 - **Database:** set `MONGODB_URI` to your MongoDB connection string. The API creates its indexes on startup.
-- **Uploads:** files are saved under `server/uploads` and served at `/uploads`.
+- **Uploads:** files are stored in MongoDB GridFS and served at `/uploads`, so they remain available
+  across API restarts and deployments. An optional `API_URL` can prefix generated file URLs; otherwise
+  the storefront resolves the relative `/uploads/...` paths against the configured API host.
 - **Email:** password-reset emails use Resend when `RESEND_API_KEY` is set. Otherwise the link is printed
   in the console, and outside production it's also returned as `devResetUrl`.
 

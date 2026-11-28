@@ -1,4 +1,4 @@
-import { MongoClient, type ClientSession, type Collection, type Document } from "mongodb";
+import { MongoClient, type ClientSession, type Collection, type Db as MongoDb, type Document } from "mongodb";
 import { env } from "./env.js";
 
 export type Db = ClientSession;
@@ -45,6 +45,11 @@ export async function connectDb(): Promise<void> {
 export function collection<T extends Document = Document>(name: string): Collection<T> {
   if (!connected) throw new Error("MongoDB has not been connected.");
   return client.db().collection<T>(name);
+}
+
+export function getDatabase(): MongoDb {
+  if (!connected) throw new Error("MongoDB has not been connected.");
+  return client.db();
 }
 
 export async function transaction<T>(fn: (session: Db) => Promise<T>): Promise<T> {

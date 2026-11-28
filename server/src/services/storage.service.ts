@@ -1,6 +1,7 @@
-import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
+import { GridFSBucket } from "mongodb";
+import { getDatabase } from "../config/db.js";
 import { env } from "../config/env.js";
 import { badRequest } from "../utils/http-error.js";
 
@@ -24,16 +25,33 @@ export function parseDataUrl(dataUrl: string): { mime: string; buffer: Buffer } 
   return { mime, buffer };
 }
 
-/** Store raw bytes in the API's uploads folder and return a public URL. */
+/** Store raw bytes in MongoDB so uploads survive API restarts and deployments. */
 export async function saveFile(buffer: Buffer, mime: string, folder: string): Promise<string> {
   const ext = ALLOWED.get(mime);
   if (!ext) throw badRequest("Unsupported file type. Use JPG, PNG, WEBP, GIF, SVG or PDF.");
   if (buffer.length > MAX_BYTES) throw badRequest("File is too large (max 8 MB).");
-  const name = `${folder}/${Date.now()}-${randomBytes(6).toString("hex")}.${ext}`;
-  const full = path.join(UPLOAD_DIR, name);
-  await mkdir(path.dirname(full), { recursive: true });
-  await writeFile(full, buffer);
-  return `${env.API_URL.replace(/\/$/, "")}/uploads/${name}`;
+  const filename = `${folder}/${Date.now()}-${randomBytes(6).toString("hex")}.${ext}`;
+  const bucket = new GridFSBucket(getDatabase(), { bucketName: "uploads" });
+  await new Promise<void>((resolve, reject) => {
+    const stream = bucket.openUploadStream(filename, { metadata: { contentType: mime } });
+    stream.once("error", reject);
+    stream.once("finish", resolve);
+    stream.end(buffer);
+  });
+  return `${env.API_URL ?? ""}/uploads/${filename}`;
+}
+
+export async function openStoredFile(folder: string, filename: string) {
+  const bucket = new GridFSBucket(getDatabase(), { bucketName: "uploads" });
+  const file = await bucket
+    .find({ filename: `${folder}/${filename}` })
+    .sort({ uploadDate: -1 })
+    .limit(1)
+    .next();
+  if (!file) return null;
+  const contentType =
+    typeof file.metadata?.["contentType"] === "string" ? file.metadata["contentType"] : "application/octet-stream";
+  return { stream: bucket.openDownloadStream(file._id), contentType };
 }
 
 export async function saveDataUrl(dataUrl: string, folder: string): Promise<string> {
