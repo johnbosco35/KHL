@@ -20,10 +20,20 @@ import hero from "@/assets/kh-hero.jpg";
 import editorial1 from "@/assets/kh-editorial-1.jpg";
 import editorial2 from "@/assets/kh-editorial-2.jpg";
 import editorial3 from "@/assets/kh-editorial-3.jpg";
+import shortsSizeGuide from "@/assets/Shorts.jpeg";
+import topSizeGuide from "@/assets/Top.jpeg";
+import trouserSizeGuide from "@/assets/Trouser.jpeg";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
@@ -652,10 +662,17 @@ export function ProductPage({ product }: { product: Product }) {
   const { addToCart, toggleWishlist, wishlist } = useStore();
   const products = usePublicProducts();
   const reviews = useApprovedReviews(product.id);
+  const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
   const [size, setSize] = useState(product.sizes.at(0) ?? "M");
   const [color, setColor] = useState(product.colors.at(0) ?? "Obsidian");
   const [qty, setQty] = useState(1);
   const [adding, setAdding] = useState(false);
+  const productType = `${product.category} ${product.name}`.toLowerCase();
+  const sizeGuide = /\b(short|shorts)\b/.test(productType)
+    ? { image: shortsSizeGuide, label: "Shorts" }
+    : /\b(trouser|trousers|pants|jogger|joggers)\b/.test(productType)
+      ? { image: trouserSizeGuide, label: "Trousers" }
+      : { image: topSizeGuide, label: "Tops" };
   const soldOut = product.stock <= 0;
   const related = [
     ...products.filter((p) => p.id !== product.id && p.category === product.category),
@@ -722,7 +739,13 @@ export function ProductPage({ product }: { product: Product }) {
             <fieldset className="mt-7">
               <div className="flex justify-between">
                 <legend className="text-xs uppercase tracking-wider">Select size</legend>
-                <button className="text-xs underline">Size guide</button>
+                <button
+                  type="button"
+                  className="text-xs underline"
+                  onClick={() => setSizeGuideOpen(true)}
+                >
+                  Size guide
+                </button>
               </div>
               <div className="mt-3 grid grid-cols-5 gap-2">
                 {product.sizes.map((s) => (
@@ -787,6 +810,21 @@ export function ProductPage({ product }: { product: Product }) {
           </aside>
         </div>
       </div>
+      <Dialog open={sizeGuideOpen} onOpenChange={setSizeGuideOpen}>
+        <DialogContent className="max-h-[90vh] max-w-3xl overflow-auto">
+          <DialogHeader>
+            <DialogTitle className="font-display text-2xl font-normal">
+              {sizeGuide.label} size guide
+            </DialogTitle>
+            <DialogDescription>Use this guide to find your best fit.</DialogDescription>
+          </DialogHeader>
+          <img
+            src={sizeGuide.image}
+            alt={`${sizeGuide.label} size guide`}
+            className="mx-auto max-h-[70vh] w-auto max-w-full object-contain"
+          />
+        </DialogContent>
+      </Dialog>
       <section id="reviews" className="section pb-0">
         <SectionTitle eyebrow="Client notes" title="Reviews" />
         {reviews.length ? (
