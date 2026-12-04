@@ -1,9 +1,11 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   BarChart3,
+  Bell,
   Boxes,
   Check,
+  CheckCheck,
   ChevronRight,
   CircleDollarSign,
   CreditCard,
@@ -82,6 +84,7 @@ import {
   ORDER_STEP_LABELS,
   ORDER_STEPS,
   PAYMENT_LABELS,
+  type AdminNotification,
   type Category,
   type DeliveryLocation,
   type Order,
@@ -92,6 +95,7 @@ import {
   type SettingsKey,
 } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
+import { api, errorMessage } from "@/lib/api";
 
 const adminNav = [
   ["Dashboard", "/admin/dashboard", LayoutDashboard],
@@ -356,6 +360,7 @@ export function AdminDashboard() {
           </div>
         ))}
       </div>
+      <AdminNotifications />
       <div className="mt-6 grid gap-6 xl:grid-cols-[1.5fr_1fr]">
         <section className="admin-card">
           <div className="flex justify-between">
@@ -453,6 +458,142 @@ export function AdminDashboard() {
     </>
   );
 }
+
+function AdminNotifications() {
+  const [notifications, setNotifications] = useState<AdminNotification[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadNotifications = useCallback(async () => {
+    try {
+      const data = await api<{ notifications: AdminNotification[]; unreadCount: number }>(
+        "GET",
+        "/admin/notifications",
+      );
+      setNotifications(data.notifications);
+      setUnreadCount(data.unreadCount);
+      setError(null);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadNotifications();
+    const timer = window.setInterval(() => void loadNotifications(), 30_000);
+    return () => window.clearInterval(timer);
+  }, [loadNotifications]);
+
+  const markRead = async (id: string) => {
+    try {
+      const { notification } = await api<{ notification: AdminNotification }>(
+        "PATCH",
+        `/admin/notifications/${encodeURIComponent(id)}/read`,
+      );
+      setNotifications((current) => current.map((item) => (item.id === id ? notification : item)));
+      setUnreadCount((count) => Math.max(0, count - 1));
+      setError(null);
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  };
+
+  const markAllRead = async () => {
+    try {
+      await api("PATCH", "/admin/notifications/read-all");
+      const readAt = new Date().toISOString();
+      setNotifications((current) =>
+        current.map((item) => (item.readAt ? item : { ...item, readAt })),
+      );
+      setUnreadCount(0);
+      setError(null);
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  };
+
+  return (
+    <section className="admin-card mt-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <Bell className="size-5 text-luxury" />
+          <div>
+            <p className="eyebrow">Activity</p>
+            <h2 className="font-display text-2xl">Notifications</h2>
+          </div>
+          <span className="rounded-full bg-secondary px-2.5 py-1 text-xs" aria-live="polite">
+            {unreadCount} unread
+          </span>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" onClick={() => void loadNotifications()}>
+            <RefreshCw className={cn(loading && "animate-spin")} />
+            Refresh
+          </Button>
+          {unreadCount > 0 && (
+            <Button variant="outline" size="sm" onClick={() => void markAllRead()}>
+              <CheckCheck />
+              Mark all read
+            </Button>
+          )}
+        </div>
+      </div>
+      {error && (
+        <p role="alert" className="mt-4 text-sm text-destructive">
+          Could not load notifications: {error}
+        </p>
+      )}
+      {loading ? (
+        <p className="py-8 text-sm text-muted-foreground">Loading notifications…</p>
+      ) : notifications.length === 0 ? (
+        <p className="py-8 text-sm text-muted-foreground">No activity notifications yet.</p>
+      ) : (
+        <div className="mt-4 divide-y">
+          {notifications.map((item) => (
+            <div
+              key={item.id}
+              className={cn(
+                "flex items-start justify-between gap-4 py-4",
+                !item.readAt && "bg-secondary/40",
+              )}
+            >
+              <Link
+                to={item.href}
+                onClick={() => {
+                  if (!item.readAt) void markRead(item.id);
+                }}
+                className="min-w-0 flex-1 hover:text-luxury"
+              >
+                <span className="flex items-center gap-2 font-medium">
+                  {!item.readAt && <span className="size-2 rounded-full bg-luxury" />}
+                  {item.title}
+                </span>
+                <span className="mt-1 block text-sm text-muted-foreground">{item.message}</span>
+                <span className="mt-1 block text-xs text-muted-foreground">
+                  {new Date(item.createdAt).toLocaleString()}
+                </span>
+              </Link>
+              {!item.readAt && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`Mark ${item.title} as read`}
+                  onClick={() => void markRead(item.id)}
+                >
+                  <Check />
+                </Button>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
 
 // ---------------- Products ----------------
 type Filters = {
@@ -1878,7 +2019,6 @@ function Totals({ order }: { order: Order }) {
   return (
     <div className="space-y-2 text-sm">
       <Row l="Subtotal" v={formatPrice(order.subtotal)} />
-      <Row l="VAT (7.5%)" v={formatPrice(order.vat)} />
       <Row l="Delivery fee" v={order.deliveryFee ? formatPrice(order.deliveryFee) : "Free"} />
       <div className="border-t pt-2 font-semibold">
         <Row l="Total" v={formatPrice(order.total)} />

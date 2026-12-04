@@ -1,8 +1,10 @@
 import type { Request, Response } from "express";
+import { transaction } from "../config/db.js";
 import { currentUser, isAdmin } from "../middleware/auth.js";
 import { body } from "../middleware/validate.js";
 import { ProductModel } from "../models/product.model.js";
 import { ReviewModel } from "../models/review.model.js";
+import { NotificationModel } from "../models/notification.model.js";
 import type { ReviewStatus } from "../models/types.js";
 import { persistImage } from "../services/storage.service.js";
 import { badRequest, notFound } from "../utils/http-error.js";
@@ -31,13 +33,24 @@ export const ReviewController = {
     const product = await ProductModel.findById(data.productId);
     if (!product || product.status !== "active") throw badRequest("This product is not available for review.");
     const image = await persistImage(data.image, "reviews");
-    const review = await ReviewModel.create({
-      id: uid("rev"),
-      productId: product.id,
-      customerId: me.id,
-      rating: data.rating,
-      text: data.text,
-      ...(image ? { image } : {}),
+    const review = await transaction(async (db) => {
+      const created = await ReviewModel.create({
+        id: uid("rev"),
+        productId: product.id,
+        customerId: me.id,
+        rating: data.rating,
+        text: data.text,
+        author: me.name,
+        ...(image ? { image } : {}),
+      }, db);
+      await NotificationModel.create({
+        id: uid("note"),
+        type: "review_submitted",
+        title: "New product review",
+        message: `${me.name} submitted a review for ${product.name}.`,
+        href: "/admin/reviews",
+      }, db);
+      return created;
     });
     res.status(201).json({ review });
   },

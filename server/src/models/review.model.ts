@@ -1,5 +1,5 @@
 import type { Document } from "mongodb";
-import { collection } from "../config/db.js";
+import { collection, type Db } from "../config/db.js";
 import { iso, type Review, type ReviewStatus } from "./types.js";
 
 type ReviewDoc = Document & Omit<Review, "author" | "date"> & { createdAt: Date };
@@ -27,15 +27,15 @@ export const ReviewModel = {
   },
   async create(r: {
     id: string; productId: string; customerId: string; rating: number; text: string;
-    image?: string; status?: ReviewStatus; createdAt?: string;
-  }): Promise<Review> {
+    image?: string; status?: ReviewStatus; createdAt?: string; author?: string;
+  }, db?: Db): Promise<Review> {
     const doc: ReviewDoc = {
       id: r.id, productId: r.productId, customerId: r.customerId, rating: r.rating, text: r.text,
       ...(r.image ? { image: r.image } : {}), status: r.status ?? "pending",
       createdAt: r.createdAt ? new Date(r.createdAt) : new Date(),
     };
-    await reviews().insertOne(doc);
-    return (await this.findById(r.id))!;
+    await reviews().insertOne(doc, db ? { session: db } : {});
+    return toReview(doc, r.author);
   },
   async findById(id: string): Promise<Review | null> {
     const r = await reviews().findOne({ id });

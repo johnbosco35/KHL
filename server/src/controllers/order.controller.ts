@@ -7,13 +7,14 @@ import { LocationModel } from "../models/location.model.js";
 import { OrderModel } from "../models/order.model.js";
 import { PaymentModel } from "../models/payment.model.js";
 import { ProductModel } from "../models/product.model.js";
+import { NotificationModel } from "../models/notification.model.js";
 import type { Order, OrderItem, Payment, PaymentStatus, Receipt } from "../models/types.js";
 import { saveDataUrl } from "../services/storage.service.js";
 import { badRequest, forbidden, notFound } from "../utils/http-error.js";
+import { uid } from "../utils/ids.js";
 import { param } from "../utils/params.js";
 import { orderStatusSchema, paymentActionSchema, placeOrderSchema, receiptSchema } from "../validators/schemas.js";
 
-export const VAT_RATE = 0.075;
 const DELIVERY_DAYS = 5;
 
 /** Loads an order the current user may see (own order, or any order for admins). */
@@ -71,7 +72,6 @@ export const OrderController = {
         };
       });
       const subtotal = items.reduce((n, i) => n + i.price * i.quantity, 0);
-      const vat = Math.round(subtotal * VAT_RATE);
       const n = await OrderModel.nextNumber(db);
       const now = new Date();
       const order = await OrderModel.create(
@@ -81,9 +81,9 @@ export const OrderController = {
           date: now.toISOString(),
           items,
           subtotal,
-          vat,
+          vat: 0,
           deliveryFee: loc.fee,
-          total: subtotal + vat + loc.fee,
+          total: subtotal + loc.fee,
           contact: input.contact,
           delivery: { ...input.delivery, locationName: loc.name },
           expectedDelivery: new Date(now.getTime() + DELIVERY_DAYS * 864e5).toISOString(),
@@ -101,6 +101,16 @@ export const OrderController = {
           date: order.date,
           status: "awaiting_receipt",
           notes: [],
+        },
+        db,
+      );
+      await NotificationModel.create(
+        {
+          id: uid("note"),
+          type: "order_placed",
+          title: "New order placed",
+          message: `${me.name} placed order ${order.id}.`,
+          href: `/admin/orders/${encodeURIComponent(order.id)}`,
         },
         db,
       );
@@ -134,6 +144,16 @@ export const OrderController = {
       );
       const updated = await OrderModel.setStatus(order.id, "payment_verification", db);
       await CartModel.clear(me.id, db);
+      await NotificationModel.create(
+        {
+          id: uid("note"),
+          type: "payment_submitted",
+          title: "Payment receipt submitted",
+          message: `${me.name} submitted a receipt for order ${order.id}.`,
+          href: `/admin/payments/${encodeURIComponent(payment.id)}`,
+        },
+        db,
+      );
       return { order: updated, payment };
     });
     res.json(result);

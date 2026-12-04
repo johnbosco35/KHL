@@ -63,7 +63,6 @@ import {
   ORDER_STEPS,
   PAYMENT_LABELS,
   shopCategories,
-  VAT_RATE,
   whatsappLink,
   type Order,
   type Payment,
@@ -869,7 +868,6 @@ export function CartPage() {
   const { cart, removeFromCart, updateQuantity } = useStore();
   const { ready } = useApp();
   const subtotal = cart.reduce((s, i) => s + i.product.price * i.quantity, 0);
-  const vat = Math.round(subtotal * VAT_RATE);
   if (!ready) return <Loading />;
   if (!cart.length)
     return (
@@ -924,7 +922,7 @@ export function CartPage() {
             </div>
           ))}
         </div>
-        <OrderSummary subtotal={subtotal} delivery={null} vat={vat} checkoutLink />
+        <OrderSummary subtotal={subtotal} delivery={null} checkoutLink />
       </div>
     </main>
   );
@@ -933,13 +931,11 @@ export function CartPage() {
 function OrderSummary({
   subtotal,
   delivery,
-  vat,
   checkoutLink = false,
   children,
 }: {
   subtotal: number;
   delivery: number | null;
-  vat: number;
   checkoutLink?: boolean;
   children?: ReactNode;
 }) {
@@ -959,11 +955,10 @@ function OrderSummary({
                 : "Complimentary"
           }
         />
-        <SummaryRow label="VAT (7.5%)" value={formatPrice(vat)} />
         <div className="border-t pt-4">
           <SummaryRow
             label={delivery === null ? "Total before delivery" : "Total"}
-            value={formatPrice(subtotal + (delivery ?? 0) + vat)}
+            value={formatPrice(subtotal + (delivery ?? 0))}
             strong
           />
         </div>
@@ -1224,7 +1219,6 @@ function Checkout() {
   const active = locations.filter((l) => l.active);
   const loc = active.find((l) => l.id === delivery.locationId);
   const subtotal = order?.subtotal ?? cart.reduce((s, i) => s + i.product.price * i.quantity, 0);
-  const vat = order?.vat ?? Math.round(subtotal * VAT_RATE);
   const fee = order ? order.deliveryFee : loc ? loc.fee : null;
   const labels = ["Customer", "Delivery", "Review", "Payment", "Receipt"];
 
@@ -1487,7 +1481,7 @@ function Checkout() {
               </Button>
             </div>
           </div>
-          <OrderSummary subtotal={subtotal} delivery={fee} vat={vat}>
+          <OrderSummary subtotal={subtotal} delivery={fee}>
             {order && <p className="mt-2 text-xs text-muted-foreground">Order {order.id}</p>}
           </OrderSummary>
         </div>
@@ -1964,7 +1958,6 @@ function OrderDetails({ orderId }: { orderId: string }) {
           </p>
           <div className="mt-6 space-y-3 border-t pt-5">
             <SummaryRow label="Subtotal" value={formatPrice(order.subtotal)} />
-            <SummaryRow label="VAT (7.5%)" value={formatPrice(order.vat)} />
             <SummaryRow
               label="Delivery"
               value={order.deliveryFee ? formatPrice(order.deliveryFee) : "Complimentary"}

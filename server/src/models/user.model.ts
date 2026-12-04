@@ -33,11 +33,11 @@ export const UserModel = {
   },
   async create(
     u: { id: string; name: string; email: string; phone: string; passwordHash: string; role: Role },
-    _db?: Db,
+    db?: Db,
   ): Promise<User> {
     const doc: UserDoc = { id: u.id, name: u.name, email: u.email.toLowerCase(), phone: u.phone,
       passwordHash: u.passwordHash, role: u.role, status: "active", createdAt: new Date() };
-    await users().insertOne(doc);
+    await users().insertOne(doc, db ? { session: db } : {});
     return toUser(doc);
   },
   async update(id: string, patch: Partial<Pick<User, "name" | "email" | "phone">>): Promise<User | null> {

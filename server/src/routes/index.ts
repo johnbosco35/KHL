@@ -4,6 +4,7 @@ import { CartController, WishlistController } from "../controllers/cart.controll
 import { CategoryController, LocationController, ProductController } from "../controllers/catalog.controller.js";
 import { OrderController, PaymentController } from "../controllers/order.controller.js";
 import { ReviewController } from "../controllers/review.controller.js";
+import { NotificationController } from "../controllers/notification.controller.js";
 import {
   CustomerController,
   NewsletterController,
@@ -95,3 +96,6 @@ router.get("/admin/stats", ...admin, StatsController.dashboard);
 router.get("/admin/customers", ...admin, CustomerController.list);
 router.get("/admin/customers/:id", ...admin, CustomerController.get);
 router.patch("/admin/customers/:id/status", ...admin, CustomerController.setStatus);
+router.get("/admin/notifications", ...admin, NotificationController.list);
+router.patch("/admin/notifications/read-all", ...admin, NotificationController.markAllRead);
+router.patch("/admin/notifications/:id/read", ...admin, NotificationController.markRead);

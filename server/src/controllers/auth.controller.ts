@@ -1,9 +1,11 @@
 import type { Request, Response } from "express";
 import bcrypt from "bcryptjs";
+import { transaction } from "../config/db.js";
 import { env, isProd } from "../config/env.js";
 import { currentUser } from "../middleware/auth.js";
 import { body } from "../middleware/validate.js";
 import { UserModel } from "../models/user.model.js";
+import { NotificationModel } from "../models/notification.model.js";
 import type { User } from "../models/types.js";
 import { passwordResetMail, sendMail } from "../services/mail.service.js";
 import { signToken } from "../services/token.service.js";
@@ -18,13 +20,23 @@ export const AuthController = {
   async register(req: Request, res: Response) {
     const data = body(req, authSchemas.register);
     if (await UserModel.findByEmailWithHash(data.email)) throw conflict("An account with this email already exists.");
-    const user = await UserModel.create({
-      id: uid("cus"),
-      name: data.name,
-      email: data.email,
-      phone: data.phone,
-      passwordHash: await hashPassword(data.password),
-      role: "customer",
+    const user = await transaction(async (db) => {
+      const created = await UserModel.create({
+        id: uid("cus"),
+        name: data.name,
+        email: data.email,
+        phone: data.phone,
+        passwordHash: await hashPassword(data.password),
+        role: "customer",
+      }, db);
+      await NotificationModel.create({
+        id: uid("note"),
+        type: "customer_registered",
+        title: "New customer account",
+        message: `${created.name} created a customer account.`,
+        href: `/admin/customers/${encodeURIComponent(created.id)}`,
+      }, db);
+      return created;
     });
     res.status(201).json(session(user));
   },

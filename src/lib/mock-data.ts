@@ -129,6 +129,15 @@ export type Order = {
   status: OrderStatus;
   paymentId: string;
 };
+export type AdminNotification = {
+  id: string;
+  type: "customer_registered" | "order_placed" | "payment_submitted" | "review_submitted";
+  title: string;
+  message: string;
+  href: string;
+  createdAt: string;
+  readAt: string | null;
+};
 export type PaymentStatus =
   "awaiting_receipt" | "pending_verification" | "paid" | "rejected" | "resubmit";
 export const PAYMENT_LABELS: Record<PaymentStatus, string> = {
@@ -189,7 +198,6 @@ export const whatsappLink = (number: string, text?: string) =>
 export const formatPrice = (value: number) => `₦${value.toLocaleString("en-NG")}`;
 export const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
-export const VAT_RATE = 0.075;
 export const shopCategories = ["New Arrivals", "Featured"];
 
 // ---------- Seed data ----------
@@ -476,8 +484,8 @@ const mkOrder = (
     color: c,
   }));
   const subtotal = orderItems.reduce((n, i) => n + i.price * i.quantity, 0);
-  const vat = Math.round(subtotal * VAT_RATE);
-  const total = subtotal + vat + loc.fee;
+  const vat = 0;
+  const total = subtotal + loc.fee;
   const payId = `PAY-${id.slice(3)}`;
   const order: Order = {
     id,

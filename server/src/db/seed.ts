@@ -132,7 +132,7 @@ async function seedDemo() {
     });
     if (!lines.length) continue;
     const subtotal = lines.reduce((sum, line) => sum + line.price * line.quantity, 0);
-    const vat = Math.round(subtotal * 0.075);
+    const vat = 0;
     const id = `KH-${item.n}`;
     const date = new Date(item.date);
     await collection("orders").updateOne({ id }, { $setOnInsert: {
