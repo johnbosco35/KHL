@@ -625,7 +625,7 @@ export function SiteFooter() {
           items={[
             ["About", "/about"],
             ["Contact", "/contact"],
-            ["Admin", "/admin/login"],
+            // ["Admin", "/admin/login"],
           ]}
         />
         <div>
@@ -659,12 +659,7 @@ export function SiteFooter() {
               aria-label="KH Luxury on TikTok"
               className="text-primary-foreground/60 transition-colors hover:text-luxury"
             >
-              <svg
-                viewBox="0 0 24 24"
-                className="size-5"
-                fill="currentColor"
-                aria-hidden="true"
-              >
+              <svg viewBox="0 0 24 24" className="size-5" fill="currentColor" aria-hidden="true">
                 <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.57v13.67a2.9 2.9 0 0 1-2.9 2.9 2.9 2.9 0 1 1 2.9-2.9c0-.24-.03-.47-.08-.69V11.3a6.47 6.47 0 0 0-2.82-.65A6.48 6.48 0 1 0 15.82 17V9.45a8.37 8.37 0 0 0 4.9 1.57V7.45a4.85 4.85 0 0 1-1.13-.76Z" />
               </svg>
             </a>
