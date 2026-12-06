@@ -7,6 +7,7 @@ import {
   ShoppingBag,
   UserRound,
   MessageCircle,
+  Instagram,
   ArrowRight,
   Minus,
   Plus,
@@ -641,20 +642,31 @@ export function SiteFooter() {
               {settings.whatsapp.whatsappNumber}
             </a>
           </p>
-          <div className="mt-5 flex gap-4 text-xs uppercase tracking-wider">
+          <div className="mt-5 flex items-center gap-4">
             <a
               href="https://www.instagram.com/kh_luxury.ltd?psln=NWl4d3dlOHNicGty&utm_source=qr"
               target="_blank"
               rel="noreferrer"
+              aria-label="KH Luxury on Instagram"
+              className="text-primary-foreground/60 transition-colors hover:text-luxury"
             >
-              <span>Instagram</span>
+              <Instagram className="size-5" aria-hidden="true" />
             </a>
             <a
               href="https://www.tiktok.com/@kh_luxury?_r=1&_t=ZS-9B1LR5Fwc7B"
               target="_blank"
               rel="noreferrer"
+              aria-label="KH Luxury on TikTok"
+              className="text-primary-foreground/60 transition-colors hover:text-luxury"
             >
-              <span>TikTok</span>
+              <svg
+                viewBox="0 0 24 24"
+                className="size-5"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.57v13.67a2.9 2.9 0 0 1-2.9 2.9 2.9 2.9 0 1 1 2.9-2.9c0-.24-.03-.47-.08-.69V11.3a6.47 6.47 0 0 0-2.82-.65A6.48 6.48 0 1 0 15.82 17V9.45a8.37 8.37 0 0 0 4.9 1.57V7.45a4.85 4.85 0 0 1-1.13-.76Z" />
+              </svg>
             </a>
           </div>
         </div>
@@ -716,7 +728,7 @@ export function WhatsAppButton() {
       <span className="absolute inset-0 -z-10 animate-ping rounded-full bg-luxury/20 [animation-duration:3s]" />
       <MessageCircle className="size-5 text-luxury" />
       <span className="max-w-0 overflow-hidden whitespace-nowrap text-[10px] font-semibold uppercase tracking-[.2em] transition-all duration-500 group-hover:max-w-40">
-        Concierge
+        WhatsApp
       </span>
     </a>
   );
