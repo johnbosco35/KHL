@@ -1,7 +1,6 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
-  BarChart3,
   Bell,
   Boxes,
   Check,
@@ -311,19 +310,63 @@ function Field({
 }
 
 // ---------------- Dashboard ----------------
+type SalesPeriod = "week" | "month" | "custom";
+
+function dateInputValue(date: Date) {
+  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return localDate.toISOString().slice(0, 10);
+}
+
+function salesDateRange(period: Exclude<SalesPeriod, "custom">) {
+  const end = new Date();
+  const start = new Date(end.getFullYear(), end.getMonth(), 1);
+  if (period === "week") {
+    start.setDate(end.getDate() - ((end.getDay() + 6) % 7));
+  }
+  return { start: dateInputValue(start), end: dateInputValue(end) };
+}
+
 export function AdminDashboard() {
   const { products, users, orders, payments } = useApp();
+  const [salesPeriod, setSalesPeriod] = useState<SalesPeriod>("month");
+  const [salesRange, setSalesRange] = useState(() => salesDateRange("month"));
   const customers = users.filter((u) => u.role === "customer");
   const revenue = payments.filter((p) => p.status === "paid").reduce((n, p) => n + p.amount, 0);
   const pendingPay = payments.filter((p) => p.status === "pending_verification").length;
+  const validSalesRange =
+    Boolean(salesRange.start && salesRange.end) && salesRange.start <= salesRange.end;
+  const filteredOrders = useMemo(
+    () =>
+      validSalesRange
+        ? orders.filter((order) => {
+            const date = new Date(order.date);
+            return (
+              !Number.isNaN(date.getTime()) &&
+              dateInputValue(date) >= salesRange.start &&
+              dateInputValue(date) <= salesRange.end
+            );
+          })
+        : [],
+    [orders, salesRange, validSalesRange],
+  );
+  const salesTotal = filteredOrders.reduce((total, order) => total + order.total, 0);
   const sales = useMemo(() => {
     const m = new Map<string, number>();
-    [...orders].reverse().forEach((o) => {
-      const k = new Date(o.date).toLocaleDateString("en-GB", { month: "short" });
-      m.set(k, (m.get(k) ?? 0) + o.total / 1e6);
+    filteredOrders.forEach((order) => {
+      const date = new Date(order.date);
+      const day = dateInputValue(date);
+      m.set(day, (m.get(day) ?? 0) + order.total / 1e6);
     });
-    return [...m].map(([m, v]) => ({ m, v: +v.toFixed(2) }));
-  }, [orders]);
+    return [...m]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([day, value]) => ({
+        day: new Date(`${day}T00:00:00`).toLocaleDateString("en-GB", {
+          day: "numeric",
+          month: "short",
+        }),
+        value: +value.toFixed(2),
+      }));
+  }, [filteredOrders]);
   const statusCounts = ORDER_STEPS.map(
     (s) => [ORDER_STEP_LABELS[s], orders.filter((o) => o.status === s).length] as const,
   ).filter(([, n]) => n > 0);
@@ -363,13 +406,65 @@ export function AdminDashboard() {
       <AdminNotifications />
       <div className="mt-6 grid gap-6 xl:grid-cols-[1.5fr_1fr]">
         <section className="admin-card">
-          <div className="flex justify-between">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div>
               <p className="eyebrow">Sales overview</p>
               <h2 className="mt-1 font-display text-2xl">Order value (₦m)</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {filteredOrders.length} {filteredOrders.length === 1 ? "order" : "orders"} ·{" "}
+                {formatPrice(salesTotal)}
+              </p>
             </div>
-            <BarChart3 className="text-luxury" />
+            <div className="grid gap-2 sm:grid-cols-[150px_1fr_1fr]">
+              <Select
+                value={salesPeriod}
+                onValueChange={(value) => {
+                  if (value === "custom") {
+                    setSalesPeriod(value);
+                  } else if (value === "week" || value === "month") {
+                    setSalesPeriod(value);
+                    setSalesRange(salesDateRange(value));
+                  }
+                }}
+              >
+                <SelectTrigger aria-label="Sales report period">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="week">This week</SelectItem>
+                  <SelectItem value="month">This month</SelectItem>
+                  <SelectItem value="custom">Custom range</SelectItem>
+                </SelectContent>
+              </Select>
+              <Input
+                aria-label="Sales report start date"
+                type="date"
+                required
+                value={salesRange.start}
+                max={salesRange.end}
+                onChange={(event) => {
+                  setSalesPeriod("custom");
+                  setSalesRange((range) => ({ ...range, start: event.target.value }));
+                }}
+              />
+              <Input
+                aria-label="Sales report end date"
+                type="date"
+                required
+                value={salesRange.end}
+                min={salesRange.start}
+                onChange={(event) => {
+                  setSalesPeriod("custom");
+                  setSalesRange((range) => ({ ...range, end: event.target.value }));
+                }}
+              />
+            </div>
           </div>
+          {!validSalesRange && (
+            <p className="mt-3 text-sm text-destructive">
+              Select both dates and ensure the start date is on or before the end date.
+            </p>
+          )}
           <div className="mt-8 h-64">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={sales}>
@@ -380,11 +475,11 @@ export function AdminDashboard() {
                   </linearGradient>
                 </defs>
                 <CartesianGrid vertical={false} stroke="var(--border)" />
-                <XAxis dataKey="m" axisLine={false} tickLine={false} />
+                <XAxis dataKey="day" axisLine={false} tickLine={false} />
                 <Tooltip />
                 <Area
                   type="monotone"
-                  dataKey="v"
+                  dataKey="value"
                   stroke="var(--luxury)"
                   fill="url(#sales)"
                   strokeWidth={2}
