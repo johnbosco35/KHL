@@ -18,7 +18,7 @@ import {
 import { toast } from "sonner";
 import hero from "@/assets/KHL2.jpeg";
 import editorial1 from "@/assets/KHL1.jpeg";
-import editorial2 from "@/assets/KHL3.jpeg";
+import editorial2 from "@/assets/KHL4.jpeg";
 import editorial3 from "@/assets/jacketKHL.jpeg";
 import shortsSizeGuide from "@/assets/Shorts.jpeg";
 import topSizeGuide from "@/assets/Top.jpeg";

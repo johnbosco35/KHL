@@ -1,5 +1,5 @@
 import editorial1 from "@/assets/KHL1.jpeg";
-import editorial2 from "@/assets/KHL3.jpeg";
+import editorial2 from "@/assets/KHL4.jpeg";
 import editorial3 from "@/assets/jacketKHL.jpeg";
 import hero from "@/assets/KHL2.jpeg";
 
