@@ -1,7 +1,7 @@
-import editorial1 from "@/assets/kh-editorial-1.jpg";
-import editorial2 from "@/assets/kh-editorial-2.jpg";
-import editorial3 from "@/assets/kh-editorial-3.jpg";
-import hero from "@/assets/kh-hero.jpg";
+import editorial1 from "@/assets/KHL1.jpeg";
+import editorial2 from "@/assets/KHL3.jpeg";
+import editorial3 from "@/assets/jacketKHL.jpeg";
+import hero from "@/assets/KHL2.jpeg";
 
 // ---------- Types (shaped to map 1:1 onto future database tables) ----------
 export type ProductStatus = "active" | "draft" | "archived";
@@ -161,7 +161,12 @@ export type Payment = {
 
 // ---------- Store settings (edited in /admin/settings/*) ----------
 export type Settings = {
-  brand: { brandName: string; contactEmail: string; brandStatement: string; instagramHandle: string };
+  brand: {
+    brandName: string;
+    contactEmail: string;
+    brandStatement: string;
+    instagramHandle: string;
+  };
   payment: {
     accountName: string;
     bankName: string;

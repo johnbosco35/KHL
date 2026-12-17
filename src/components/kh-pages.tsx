@@ -16,10 +16,10 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
-import hero from "@/assets/kh-hero.jpg";
-import editorial1 from "@/assets/kh-editorial-1.jpg";
-import editorial2 from "@/assets/kh-editorial-2.jpg";
-import editorial3 from "@/assets/kh-editorial-3.jpg";
+import hero from "@/assets/KHL2.jpeg";
+import editorial1 from "@/assets/KHL1.jpeg";
+import editorial2 from "@/assets/KHL3.jpeg";
+import editorial3 from "@/assets/jacketKHL.jpeg";
 import shortsSizeGuide from "@/assets/Shorts.jpeg";
 import topSizeGuide from "@/assets/Top.jpeg";
 import trouserSizeGuide from "@/assets/Trouser.jpeg";
@@ -50,12 +50,7 @@ import {
 import { ProductCard, EmptyState, Logo, Quantity, Reveal, useStore } from "@/components/kh-store";
 import { Carousel3D, Tilt, useParallax } from "@/components/kh-3d";
 import { RequireAuth } from "@/components/kh-auth";
-import {
-  readFileAsDataUrl,
-  useApp,
-  useApprovedReviews,
-  usePublicProducts,
-} from "@/lib/app-store";
+import { readFileAsDataUrl, useApp, useApprovedReviews, usePublicProducts } from "@/lib/app-store";
 import {
   formatDate,
   formatPrice,
@@ -74,7 +69,8 @@ const MAX_UPLOAD = 8 * 1024 * 1024;
 /** Reads a user-chosen file as a data URL after checking its size and type. */
 async function readUpload(file: File, accept: "image" | "image-or-pdf"): Promise<string | null> {
   const okType =
-    file.type.startsWith("image/") || (accept === "image-or-pdf" && file.type === "application/pdf");
+    file.type.startsWith("image/") ||
+    (accept === "image-or-pdf" && file.type === "application/pdf");
   if (!okType) {
     toast.error(accept === "image" ? "Please choose an image." : "Please choose an image or PDF.");
     return null;
@@ -511,8 +507,7 @@ export function ShopPage({ initialCategory }: { initialCategory?: string }) {
   );
   // URLs use lower-case names (/category/tees); match them to the real category name.
   const fromUrl = initialCategory
-    ? (categories.find((c) => c.toLowerCase() === initialCategory.toLowerCase()) ??
-      initialCategory)
+    ? (categories.find((c) => c.toLowerCase() === initialCategory.toLowerCase()) ?? initialCategory)
     : "All";
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState(fromUrl);
@@ -677,9 +672,7 @@ export function ProductPage({ product }: { product: Product }) {
     ...products.filter((p) => p.id !== product.id && p.category === product.category),
     ...products.filter((p) => p.id !== product.id && p.category !== product.category),
   ].slice(0, 4);
-  const average = reviews.length
-    ? reviews.reduce((n, r) => n + r.rating, 0) / reviews.length
-    : 0;
+  const average = reviews.length ? reviews.reduce((n, r) => n + r.rating, 0) / reviews.length : 0;
   useEffect(() => {
     setSize(product.sizes.at(0) ?? "M");
     setColor(product.colors.at(0) ?? "Obsidian");
@@ -759,7 +752,9 @@ export function ProductPage({ product }: { product: Product }) {
               </div>
             </fieldset>
             <p className="mt-6 flex items-center gap-2 text-xs text-muted-foreground">
-              <span className={cn("size-2 rounded-full", soldOut ? "bg-destructive" : "bg-success")} />
+              <span
+                className={cn("size-2 rounded-full", soldOut ? "bg-destructive" : "bg-success")}
+              />
               {soldOut ? "Currently sold out" : `${product.stock} pieces available`}
             </p>
             <div className="mt-6 grid grid-cols-[auto_1fr_auto] gap-2">
@@ -1998,8 +1993,14 @@ export function ReviewForm() {
       onSubmit={async (e) => {
         e.preventDefault();
         if (!requireCustomer()) return;
-        if (!selected) { toast.error("Choose a product to review."); return; }
-        if (text.trim().length < 3) { toast.error("Write a few words about the product."); return; }
+        if (!selected) {
+          toast.error("Choose a product to review.");
+          return;
+        }
+        if (text.trim().length < 3) {
+          toast.error("Write a few words about the product.");
+          return;
+        }
         setBusy(true);
         const ok = await addReview({
           productId: selected,
@@ -2093,15 +2094,25 @@ function Stars({ rating }: { rating: number }) {
 
 function ProfileForm() {
   const { user, updateProfile } = useApp();
-  const [f, setF] = useState({ name: user?.name ?? "", email: user?.email ?? "", phone: user?.phone ?? "" });
+  const [f, setF] = useState({
+    name: user?.name ?? "",
+    email: user?.email ?? "",
+    phone: user?.phone ?? "",
+  });
   const [busy, setBusy] = useState(false);
   return (
     <form
       className="max-w-2xl"
       onSubmit={async (e) => {
         e.preventDefault();
-        if (f.name.trim().length < 2) { toast.error("Enter your full name"); return; }
-        if (!emailOk(f.email)) { toast.error("Enter a valid email"); return; }
+        if (f.name.trim().length < 2) {
+          toast.error("Enter your full name");
+          return;
+        }
+        if (!emailOk(f.email)) {
+          toast.error("Enter a valid email");
+          return;
+        }
         setBusy(true);
         const ok = await updateProfile({
           name: f.name.trim(),
@@ -2117,7 +2128,11 @@ function ProfileForm() {
         <Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
       </FormField>
       <FormField label="Email">
-        <Input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
+        <Input
+          type="email"
+          value={f.email}
+          onChange={(e) => setF({ ...f, email: e.target.value })}
+        />
       </FormField>
       <FormField label="Phone">
         <Input value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
@@ -2139,9 +2154,18 @@ export function PasswordForm({ title = "Change password" }: { title?: string }) 
       className="max-w-2xl"
       onSubmit={async (e) => {
         e.preventDefault();
-        if (!f.current) { toast.error("Enter your current password"); return; }
-        if (f.next.length < 8) { toast.error("New password must be at least 8 characters"); return; }
-        if (f.next !== f.confirm) { toast.error("New passwords do not match"); return; }
+        if (!f.current) {
+          toast.error("Enter your current password");
+          return;
+        }
+        if (f.next.length < 8) {
+          toast.error("New password must be at least 8 characters");
+          return;
+        }
+        if (f.next !== f.confirm) {
+          toast.error("New passwords do not match");
+          return;
+        }
         setBusy(true);
         const ok = await changePassword(f.current, f.next);
         setBusy(false);
@@ -2240,42 +2264,41 @@ function ContactPage() {
   const { settings } = useApp();
   const { brand, whatsapp } = settings;
   return (
-      <main>
-        <PageIntro
-          eyebrow="Private concierge"
-          title="We are here to help"
-          text="For sizing, orders, customization, or private requests, speak with our team."
-        />
-        <div className="mx-auto grid max-w-[1100px] gap-12 px-5 pb-24 sm:px-8 lg:grid-cols-2">
-          <div className="space-y-8">
+    <main>
+      <PageIntro
+        eyebrow="Private concierge"
+        title="We are here to help"
+        text="For sizing, orders, customization, or private requests, speak with our team."
+      />
+      <div className="mx-auto grid max-w-[1100px] gap-12 px-5 pb-24 sm:px-8 lg:grid-cols-2">
+        <div className="space-y-8">
+          <ContactLine
+            title="WhatsApp"
+            value={whatsapp.whatsappNumber}
+            href={whatsappLink(whatsapp.whatsappNumber, whatsapp.defaultGreeting)}
+          />
+          {brand.contactEmail && (
             <ContactLine
-              title="WhatsApp"
-              value={whatsapp.whatsappNumber}
-              href={whatsappLink(whatsapp.whatsappNumber, whatsapp.defaultGreeting)}
+              title="Email"
+              value={brand.contactEmail}
+              href={`mailto:${brand.contactEmail}`}
             />
-            {brand.contactEmail && (
-              <ContactLine
-                title="Email"
-                value={brand.contactEmail}
-                href={`mailto:${brand.contactEmail}`}
-              />
-            )}
-            {brand.instagramHandle && (
-              <ContactLine
-                title="Social"
-                value={brand.instagramHandle}
-                href={`https://www.instagram.com/${brand.instagramHandle.replace(/^@/, "")}`}
-              />
-            )}
-            <p className="max-w-sm text-sm leading-7 text-muted-foreground">
-              Concierge hours: {whatsapp.businessHours}. We typically respond within one working
-              day.
-            </p>
-          </div>
-          <ContactForm />
+          )}
+          {brand.instagramHandle && (
+            <ContactLine
+              title="Social"
+              value={brand.instagramHandle}
+              href={`https://www.instagram.com/${brand.instagramHandle.replace(/^@/, "")}`}
+            />
+          )}
+          <p className="max-w-sm text-sm leading-7 text-muted-foreground">
+            Concierge hours: {whatsapp.businessHours}. We typically respond within one working day.
+          </p>
         </div>
-      </main>
-    );
+        <ContactForm />
+      </div>
+    </main>
+  );
 }
 
 function PolicyPage({ isTerms }: { isTerms: boolean }) {
@@ -2435,7 +2458,10 @@ function Payment_({ receipt }: { receipt: boolean }) {
           <form
             onSubmit={async (e) => {
               e.preventDefault();
-              if (!file) { toast.error("Choose your payment receipt first."); return; }
+              if (!file) {
+                toast.error("Choose your payment receipt first.");
+                return;
+              }
               setBusy(true);
               const ok = await submitReceipt(order.id, file);
               setBusy(false);
@@ -2490,14 +2516,25 @@ function FormField({
 /** Enquiries go straight to the concierge on WhatsApp with the details pre-filled. */
 function ContactForm() {
   const { settings, user } = useApp();
-  const [f, setF] = useState({ name: user?.name ?? "", email: user?.email ?? "", phone: user?.phone ?? "", message: "" });
+  const [f, setF] = useState({
+    name: user?.name ?? "",
+    email: user?.email ?? "",
+    phone: user?.phone ?? "",
+    message: "",
+  });
   return (
     <form
       className="max-w-2xl"
       onSubmit={(e) => {
         e.preventDefault();
-        if (f.name.trim().length < 2) { toast.error("Enter your name"); return; }
-        if (f.message.trim().length < 5) { toast.error("Tell us how we can help"); return; }
+        if (f.name.trim().length < 2) {
+          toast.error("Enter your name");
+          return;
+        }
+        if (f.message.trim().length < 5) {
+          toast.error("Tell us how we can help");
+          return;
+        }
         const text = `Hello KH Luxury, I'm ${f.name.trim()}.\n\n${f.message.trim()}\n\n${[f.email, f.phone].filter(Boolean).join(" · ")}`;
         window.open(whatsappLink(settings.whatsapp.whatsappNumber, text), "_blank", "noopener");
       }}
@@ -2507,7 +2544,11 @@ function ContactForm() {
         <Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
       </FormField>
       <FormField label="Email">
-        <Input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
+        <Input
+          type="email"
+          value={f.email}
+          onChange={(e) => setF({ ...f, email: e.target.value })}
+        />
       </FormField>
       <FormField label="Phone">
         <Input value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
