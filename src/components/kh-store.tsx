@@ -228,6 +228,7 @@ export function SiteHeader() {
   const { pathname: path } = useLocation();
   const { cart, wishlist, user } = useApp();
   const scrolled = useScrolled();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   return (
     <>
       <div className="overflow-hidden bg-primary py-2.5 text-[10px] uppercase tracking-[0.24em] text-primary-foreground/85">
@@ -254,7 +255,7 @@ export function SiteHeader() {
             scrolled ? "h-16" : "h-20",
           )}
         >
-          <Sheet>
+          <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Open menu">
                 <Menu />
@@ -268,18 +269,28 @@ export function SiteHeader() {
               </SheetHeader>
               <nav className="mt-12 grid gap-1">
                 {nav.map(([label, to]) => (
-                  <Link key={to} to={to} className="border-b py-4 font-display text-2xl">
+                  <Link
+                    key={to}
+                    to={to}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="border-b py-4 font-display text-2xl"
+                  >
                     {label}
                   </Link>
                 ))}
                 <Link
                   to={user ? "/account" : "/login"}
+                  onClick={() => setMobileMenuOpen(false)}
                   className="border-b py-4 font-display text-2xl"
                 >
                   {user ? "My account" : "Sign in"}
                 </Link>
               </nav>
-              <Link to="/contact" className="mt-10 flex items-center gap-2 text-sm">
+              <Link
+                to="/contact"
+                onClick={() => setMobileMenuOpen(false)}
+                className="mt-10 flex items-center gap-2 text-sm"
+              >
                 <MessageCircle className="size-4 text-luxury" /> WhatsApp concierge
               </Link>
             </SheetContent>

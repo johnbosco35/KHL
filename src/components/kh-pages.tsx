@@ -245,13 +245,13 @@ export function HomePage() {
             data-depth="-14"
             className="max-w-2xl text-primary-foreground transition-transform duration-700 ease-out [transform-style:preserve-3d]"
           >
-            <p className="mb-6 flex animate-fade-up items-center gap-4 text-[11px] uppercase tracking-[.3em] text-luxury">
+            <p className="mb-6 flex animate-fade-up items-center gap-4 text-[11px] uppercase tracking-[.3em] text-[white]">
               <span className="gold-rule" /> The Foundational Collection
             </p>
             <h1 className="animate-fade-up font-display text-6xl leading-[.9] delay-1 sm:text-8xl lg:text-[8.5rem]">
               Quiet power.
               <br />
-              <span className="italic text-gold-gradient">Distinctly yours.</span>
+              <span className="italic text-[white]">Distinctly yours.</span>
             </h1>
             <p className="mt-8 max-w-md animate-fade-up text-sm leading-7 text-primary-foreground/75 delay-2 sm:text-base">
               Modern African luxury composed with intention—for those who move with confidence, not
