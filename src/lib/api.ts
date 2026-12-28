@@ -93,7 +93,7 @@ export async function api<T = unknown>(method: Method, path: string, body?: unkn
       0,
       import.meta.env.DEV
         ? `Cannot reach the KH Luxury API at ${API_URL}. Start it with "npm run dev" in the server folder.`
-        : "Cannot reach the KH Luxury server. Check your connection and try again.",
+        : " Check your internet connection and try again.",
     );
   }
   if (res.status === 204) return undefined as T;
